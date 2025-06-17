@@ -6,5 +6,10 @@
 - Online status tracking
 - Integration with Archipelago for peer synchronization
 - User blocking system
+- Community management
+- Community member management
+- Community roles and permissions
+- Community place management
+- Community ban system
 
 [Back to Home](Home)
