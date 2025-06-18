@@ -98,6 +98,31 @@ erDiagram
   COMMUNITIES ||--o{ COMMUNITY_PLACES : "has"
 ```
 
+#### Referrals
+
+```mermaid
+erDiagram
+  REFERRAL_PROGRESS {
+    uuid id PK
+    text referrer
+    text invited_user
+    text status
+    bigint signed_up_at
+    boolean tier_granted
+    bigint tier_granted_at
+    bigint created_at
+    bigint updated_at
+  }
+  REFERRAL_PROGRESS_VIEWED {
+    text referrer PK
+    integer invites_accepted_viewed
+    bigint created_at
+    bigint updated_at
+  }
+  REFERRAL_PROGRESS ||--o{ REFERRAL_PROGRESS_VIEWED : "tracks"
+```
+
+
 ## Flow Diagrams
 
 ### Friendship Flow
