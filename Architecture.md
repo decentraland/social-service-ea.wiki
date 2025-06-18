@@ -4,7 +4,7 @@
 
 This service follows the Well Known Components pattern, where each component is a self-contained unit with a clear interface. The main components are:
 
-- **Database (PostgreSQL)**: Stores friendship relationships and actions
+- **Database (PostgreSQL)**: Stores friendship relationships and actions, referral records and rewards.
 - **Cache (Redis)**: Handles temporary information, real-time status, and frequently accessed data
 - **RPC Server**: Manages client-server RPC communication following the [Protocol definition](https://github.com/decentraland/protocol/blob/main/proto/decentraland/social_service/v2/social_service_v2.proto)
 - **PubSub**: Handles real-time updates
@@ -12,6 +12,8 @@ This service follows the Well Known Components pattern, where each component is 
 - **Peer Tracking**: Monitors online status of users through the NATS messaging system
 - **Catalyst Client**: Fetches profiles from the Catalyst Lambdas API
 - **Peers Synchronization**: Synchronizes peers with the Archipelago Stats service and store them in Redis
+- **Auth Chain Validator**: Validates authentication chains for referrals
+- **Reward Calculator**: Calculates and manages referral rewards
 
 ## Database Design
 
@@ -225,6 +227,35 @@ sequenceDiagram
         PubSub-->>RPC Server: Block Status Change
         RPC Server-->>Client: Stream Block Update
     end
+```
+
+### Referral System Flow
+
+```mermaid
+sequenceDiagram
+    participant Client
+    participant HTTP Server
+    participant DB
+    participant Auth Chain
+    Note over Client,DB: Referral Creation Flow
+    Client->>HTTP Server: POST /v1/referral-progress
+    HTTP Server->>Auth Chain: Validate Auth Chain
+    Auth Chain-->>HTTP Server: Validation Result
+    HTTP Server->>DB: Create Referral Record
+    HTTP Server-->>Client: 204 No Content
+    Note over Client,DB: Referral Signup Flow
+    Client->>HTTP Server: PATCH /v1/referral-progress
+    HTTP Server->>Auth Chain: Validate Auth Chain
+    Auth Chain-->>HTTP Server: Validation Result
+    HTTP Server->>DB: Update Referral Status
+    HTTP Server->>DB: Calculate Rewards
+    HTTP Server-->>Client: 204 No Content
+    Note over Client,DB: Referral Status Check
+    Client->>HTTP Server: GET /v1/referral-progress
+    HTTP Server->>Auth Chain: Validate Auth Chain
+    Auth Chain-->>HTTP Server: Validation Result
+    HTTP Server->>DB: Get Referral Stats
+    HTTP Server-->>Client: Referral Progress Data
 ```
 
 [Back to Home](Home)
