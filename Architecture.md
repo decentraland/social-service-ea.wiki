@@ -153,20 +153,15 @@ erDiagram
   REFERRAL_PROGRESS ||--o{ REFERRAL_PROGRESS_VIEWED : "tracks"
 ```
 
-### Voice chat
+### Private voice chats
 
 ```mermaid
 erDiagram
-  REFERRAL_PROGRESS {
+  PRIVATE_VOICE_CHATS {
     uuid id PK
     varchar caller_address
     varchar callee_address
     timestamp created_at
-    bigint signed_up_at
-    boolean tier_granted
-    bigint tier_granted_at
-    bigint created_at
-    bigint updated_at
   }
 ```
 
