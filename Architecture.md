@@ -129,7 +129,7 @@ erDiagram
   COMMUNITIES ||--o{ COMMUNITY_PLACES : "has"
 ```
 
-#### Referrals
+### Referrals
 
 ```mermaid
 erDiagram
@@ -153,7 +153,7 @@ erDiagram
   REFERRAL_PROGRESS ||--o{ REFERRAL_PROGRESS_VIEWED : "tracks"
 ```
 
-#### Voice chat
+### Voice chat
 
 ```mermaid
 erDiagram
