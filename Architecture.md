@@ -42,6 +42,7 @@ This service follows the Well Known Components pattern, where each component is 
 - **Peers Synchronization**: Synchronizes peers with the Archipelago Stats service and store them in Redis
 - **Auth Chain Validator**: Validates authentication chains for referrals
 - **Reward Calculator**: Calculates and manages referral rewards
+- **Voice**: Starts, accepts, rejects, ends and expires private voice chats.
 
 ## Database Design
 
@@ -150,6 +151,23 @@ erDiagram
     bigint updated_at
   }
   REFERRAL_PROGRESS ||--o{ REFERRAL_PROGRESS_VIEWED : "tracks"
+```
+
+#### Voice chat
+
+```mermaid
+erDiagram
+  REFERRAL_PROGRESS {
+    uuid id PK
+    varchar caller_address
+    varchar callee_address
+    timestamp created_at
+    bigint signed_up_at
+    boolean tier_granted
+    bigint tier_granted_at
+    bigint created_at
+    bigint updated_at
+  }
 ```
 
 ## Flow Diagrams
