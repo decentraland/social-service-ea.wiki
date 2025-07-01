@@ -1,5 +1,33 @@
 # 🏗 Architecture
 
+## Service Integration Overview
+
+The Social Service EA integrates with multiple Decentraland services to provide a comprehensive social experience. Here's how it interacts with the broader ecosystem:
+
+### Communities Service Integration
+
+```mermaid
+graph TB
+    Communities[Communities]
+    PeersStats[Peers Stats]
+    Lambdas[Catalyst Lambdas]
+    WorldsContent[Worlds Content Server]
+    Places[Places Service]
+    S3[S3 Storage]
+
+    Communities --> PeersStats
+    Communities --> Lambdas
+    Communities --> WorldsContent
+    Communities --> Places
+    Communities --> S3
+
+    classDef socialService fill:#f3e5f5
+    classDef external fill:#e8f5e8
+
+    class Communities socialService
+    class PeersStats,Lambdas,WorldsContent,Places,S3 external
+```
+
 ## Component-Based Architecture
 
 This service follows the Well Known Components pattern, where each component is a self-contained unit with a clear interface. The main components are:
@@ -123,7 +151,6 @@ erDiagram
   }
   REFERRAL_PROGRESS ||--o{ REFERRAL_PROGRESS_VIEWED : "tracks"
 ```
-
 
 ## Flow Diagrams
 
