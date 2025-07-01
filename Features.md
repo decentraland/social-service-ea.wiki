@@ -6,6 +6,7 @@
 - Online status tracking
 - Integration with Archipelago for peer synchronization
 - User blocking system
+- Voice chat
 - Community management
 - Community member management
 - Community roles and permissions
