@@ -154,7 +154,7 @@ erDiagram
 
 ## Flow Diagrams
 
-### Friendship Flow
+### Connection Flow
 
 ```mermaid
 sequenceDiagram
@@ -178,18 +178,43 @@ sequenceDiagram
   activate Redis
   Note over Redis: friendship.updates
   Note over Redis: friend.status.updates
+  Note over Redis: community.member.connectivity.updates
   RPC Server->>NATS: Subscribe to peer events
   activate NATS
   Note over NATS: peer.*.connected
   Note over NATS: peer.*.disconnected
   Note over NATS: peer.*.heartbeat
 
-  Note over Client,DB: Friendship Requests
+  Note over Client,DB: Cleanup
+  Client->>WebSocket: Connection Close
+  WebSocket->>RPC Server: Detach Transport
+  RPC Server->>Redis: Unsubscribe
+  RPC Server->>NATS: Unsubscribe
+  deactivate WebSocket
+  deactivate RPC Server
+  deactivate Redis
+  deactivate NATS
+```
+
+### Friendship Flow
+
+```mermaid
+sequenceDiagram
+  participant Client
+  participant RPC Server
+  participant Friends
+  participant DB
+  participant Redis
+  participant NATS
+
+
+  Note over Client,Redis: Friendship Requests
   Client->>RPC Server: Friend Request
-  RPC Server->>DB: Create Friendship Record
-  DB-->>RPC Server: Friendship Created
-  RPC Server->>DB: Record Friendship Action
-  RPC Server->>Redis: Publish Friendship Update
+  RPC Server->>Friends: Create Friendship
+  Friends->>DB: Create Friendship Record
+  DB-->>Friends: Friendship Created
+  Friends->>DB: Record Friendship Action
+  Friends->>Redis: Publish Friendship Update
   RPC Server-->>Client: Request Confirmation
 
   loop Friendship Status Updates
@@ -198,7 +223,7 @@ sequenceDiagram
     Note over RPC Server: (accept/cancel/reject/delete)
   end
 
-  Note over Client,DB: Friends Connectivity Status
+  Note over Client,NATS: Friends Connectivity Status
   loop connectivity updates
     NATS-->>Redis: Publish Peer Connection/Disconnection Update
     Redis-->>RPC Server: Broadcast Friend Connectivity Status Update
@@ -213,16 +238,6 @@ sequenceDiagram
     Redis-->>RPC Server: Friendship Accepted
     RPC Server-->>Client: Stream Friend Connectivity Status Update to both friends
   end
-
-  Note over Client,DB: Cleanup
-  Client->>WebSocket: Connection Close
-  WebSocket->>RPC Server: Detach Transport
-  RPC Server->>Redis: Unsubscribe
-  RPC Server->>NATS: Unsubscribe
-  deactivate WebSocket
-  deactivate RPC Server
-  deactivate Redis
-  deactivate NATS
 ```
 
 ### Block System Flow
@@ -283,6 +298,39 @@ sequenceDiagram
     Auth Chain-->>HTTP Server: Validation Result
     HTTP Server->>DB: Get Referral Stats
     HTTP Server-->>Client: Referral Progress Data
+```
+
+### Communities Flow
+
+```mermaid
+sequenceDiagram
+    participant Client
+    participant HTTP Server
+    participant RPC Server
+    participant Communities
+    participant DB
+    participant Redis
+    participant NATS
+
+    Note over Client,Redis: Community Member Operations
+    Client->>HTTP Server: Member Operations
+    Note over HTTP Server: (join/leave/kick/ban)
+    HTTP Server->>Communities: Process Member Operation
+    Communities->>DB: Update Member Status
+    Communities->>Redis: Publish Member Status Update
+    Redis-->>RPC Server: Community Member Connectivity Update
+    RPC Server-->>Client: Stream Member Status Update
+
+    Note over Client,NATS: Community Members Connectivity Status
+    loop connectivity updates
+        NATS-->>Redis: Publish Peer Connection/Disconnection Update
+        Redis-->>RPC Server: Broadcast Community Member Connectivity Update
+        RPC Server->>Redis: Get Cached Peers
+        Redis-->>RPC Server: Cached Peers
+        RPC Server->>DB: Query Online Members from All Communities Peer is Member of
+        DB-->>RPC Server: Online Community Members
+        RPC Server-->>Client: Stream Member Connectivity Status to Community Members
+    end
 ```
 
 [Back to Home](Home)
