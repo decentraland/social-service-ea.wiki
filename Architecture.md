@@ -346,4 +346,155 @@ sequenceDiagram
     end
 ```
 
+### Private voice chats flow
+
+```mermaid
+sequenceDiagram
+	actor U1 as Caller
+	actor U2 as Callee
+	participant SS as Social Server
+	participant DB as Database
+	participant Redis as Redis
+  participant CGK as Comms Gatekeeper
+
+Note over U1,CGK: Start private voice chat
+U1->>SS: Start private voice chat with callee
+break Caller or callee allow only calls from friends and they're not friends
+	SS-->>U1: Forbidden error
+end
+break Caller or callee are ringing another user
+  SS-->>U1: Conflicting error
+end
+SS->>CGK: Get voice chat status for caller and calle
+CGK-->>SS: Voice chat status
+alt Caller or callee are in another private voice chat
+  SS-->>U1: Conflicting error
+else
+  SS->>DB: Create the voice chat
+  SS-->>U1: Call id
+  SS-->>Redis: Publish start with callee
+end
+
+Note over U1,CGK: Accept private voice chat
+U2->>SS: Accept private voice chat using the id
+SS->>DB: Get private voice chat by id
+DB-->>SS: Private voice chat information
+break The private voice chat doesn't exist
+	DB-->>SS: No private voice chat found
+	SS-->>U2: Not found error
+end
+SS->>CGK: Get credentials for both users
+CGK-->>SS: Connection URLs
+SS->>DB: Delete private voice chat
+DB-->>SS: Deleted private voice chat
+rect rgb(127, 197, 75)
+	Note over U2,CGK: Race condition prevention
+	alt The private voice chat was deleted
+		SS->>Redis: Publish call accepted
+		SS-->>U2: Token
+	else The private voice chat was not deleted
+		SS->>CGK: Destroy room
+		CGK-->>SS: Ok
+		SS-->>U2: Not found error
+	end
+end
+
+Note over U1,CGK: End private voice chat
+U1->>SS: End private voice chat with id
+SS->>DB: Get private voice chat
+opt Private voice chat exists
+  SS->>DB: Delete private voice chat
+  DB-->>SS: Private voice chat deleted
+  rect rgb(127, 197, 75)
+	Note over U1,Redis: Race condition prevention
+	  break Private voice chat was deleted
+		  SS->>Redis: Publish private voice chat ended
+		  SS-->>U1: Ok
+		end
+	end
+end
+SS->>CGK: End private voice chat
+break No private voice chats ended
+	SS->>U1: Not found error
+end
+SS->>Redis: Publish private voice chat ended
+
+Note over U1,CGK: Reject private voice chat
+U2->>SS: Reject private voice chat by id
+U2->>DB: Get private voice chat by id
+DB-->>U2: Call
+break The private voice chat doesn't exist
+  SS-->>U2: Not found error
+end
+SS->>DB: Delete the private voice chat
+DB-->>SS: Deleted private voice chat
+rect rgb(127, 197, 75)
+	Note over U2,Redis: Race condition prevention
+  alt The private voice chat was not deleted
+    SS-->>U2: Not found error
+	else The private voice chat was deleted
+  	SS-->>Redis: Publish rejected
+	  SS-->>U2: Ok
+	end
+end
+
+Note over U1,CGK: Get incoming private voice chat
+U2->>SS: Get incoming private voice chat
+SS->>DB: Get incoming private voice chat
+alt There is an incoming private voice chat
+	DB-->>SS: Private voice chat
+	SS-->>U2: Call id
+else There isn't an incoming private voice chat
+	DB-->>SS: No incoming private voice chat
+	SS-->>U2: Not found error
+end
+
+Note over U1,CGK: Expire voice chats
+loop Repeat each X seconds
+	SS->>DB: Remove expired voice chats
+	DB-->>SS: Expired voice chats
+	SS->>Redis: Publish voice chat expirations
+end
+
+Note over U1,CGK: User disconnection
+alt Caller disconnects
+	U1->>SS: Disconnects
+else Callee disconnects
+	U2->>SS: Disconnects
+end
+SS->>DB: Get outgoing / incoming voice chat
+rect rgb(127, 197, 75)
+	Note over U1,DB: End private voice chats
+end
+
+Note over U1,CGK: Updates subscription flow
+U1->>SS: Subscribe to private voice updates
+loop Update subscription
+	alt Private voice chat started published
+		Redis-->>SS: Read started
+		SS-->>U2: Notify started from caller with id
+	else Private voice chat accepted published
+		Redis-->>SS: Read voice chat accepted
+		SS-->>U1: Notify voice chat accepted with connection URL
+	else Private voice chat rejected published
+		Redis-->>SS: Read voice chat rejected
+		SS-->>U1: Notify voice chat rejected with id
+	else Private voice chat ended published
+		Redis-->>SS: Read voice chat ended
+		alt Voice chat ended due to disconnection
+			SS-->>U2: Notify voice chat ended with id
+			SS-->>U1: Notify voice chat ended with id
+		else Voice chat ended by callee
+			SS-->>U1: Notify voice chat ended with id
+		else Voice chat ended by caller
+			SS-->>U2: Notify voice chat ended with id
+		end
+	else Private voice chat expired published
+		Redis-->>SS: Notify voice chat ended with id
+		SS-->>U2: Notify voice chat expired with id
+		SS-->>U1: Notify voice chat expired with id
+	end
+end
+```
+
 [Back to Home](Home)
