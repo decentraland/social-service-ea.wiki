@@ -414,6 +414,7 @@ opt Private voice chat exists
 	end
 end
 SS->>CGK: End private voice chat
+CGK-->>SS: Voice chats deleted
 break No private voice chats ended
 	SS->>U1: Not found error
 end
@@ -422,7 +423,7 @@ SS->>Redis: Publish private voice chat ended
 Note over U1,CGK: Reject private voice chat
 U2->>SS: Reject private voice chat by id
 U2->>DB: Get private voice chat by id
-DB-->>U2: Call
+DB-->>U2: Private voice chat
 break The private voice chat doesn't exist
   SS-->>U2: Not found error
 end
@@ -433,7 +434,7 @@ rect rgb(127, 197, 75)
   alt The private voice chat was not deleted
     SS-->>U2: Not found error
 	else The private voice chat was deleted
-  	SS-->>Redis: Publish rejected
+  	SS->>Redis: Publish rejected
 	  SS-->>U2: Ok
 	end
 end
@@ -463,12 +464,14 @@ else Callee disconnects
 	U2->>SS: Disconnects
 end
 SS->>DB: Get outgoing / incoming voice chat
+DB-->>SS: Outgoing / incoming voice chat
 rect rgb(127, 197, 75)
-	Note over U1,DB: End private voice chats
+	Note over U1,CGK: End private voice chats
 end
 
 Note over U1,CGK: Updates subscription flow
 U1->>SS: Subscribe to private voice updates
+U2->>SS: Subscribe to private voice updates
 loop Update subscription
 	alt Private voice chat started published
 		Redis-->>SS: Read started
