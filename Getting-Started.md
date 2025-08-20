@@ -2,10 +2,15 @@
 
 ## Prerequisites
 
-- Node.js v18.20.4
+- Node.js v20.x.x
 - Docker and Docker Compose
-- PostgreSQL
-- Redis
+
+### Extra pre-requisites (optional when not using Docker Compose)
+
+- PostgreSQL 14
+- Redis 6
+- NATS 2
+- LocalStack (for AWS services emulation)
 
 ## Local Development
 
@@ -16,19 +21,26 @@
 yarn install
 ```
 
-3. Start the development environment:
+3. Create environment file:
 
 ```bash
-docker-compose up -d
+cp .env.default .env
+# Edit .env file with your configuration if needed
 ```
 
-4. Run migrations:
+4. Start the development environment using Docker Compose:
 
 ```bash
-yarn migrate up
+docker compose up -d --wait
 ```
 
-5. Run the service:
+You can see the logs of the services with:
+
+```bash
+docker compose logs -f
+```
+
+5. (Optional) Run the service in development mode if preferred rather than using Docker Compose:
 
 ```bash
 yarn dev
@@ -36,17 +48,16 @@ yarn dev
 
 ## Environment Variables
 
-Key environment variables needed:
+Check `.env.default` for the list of available and required environment variables.
 
-- `REDIS_HOST`: URL of the Redis instance
-- `RPC_SERVER_PORT`: Port of the RPC server
-- `PG_COMPONENT_PSQL_CONNECTION_STRING`: URL of the PostgreSQL instance
-- `ARCHIPELAGO_STATS_URL`: URL of the Archipelago Stats service
-- `NATS_URL`: URL of the NATS instance
-- `CATALYST_LAMBDAS_URL_LOADBALANCER`: URL of the Catalyst Lambdas Load Balancer
-- `PEER_SYNC_INTERVAL_MS`: Interval for peer synchronization
-- `PEERS_SYNC_CACHE_TTL_MS`: Cache TTL for peer synchronization
+## Available Scripts
 
-See `.env.default` for all available options.
+- `yarn dev` - Start development server with hot reload
+- `yarn build` - Build the project
+- `yarn start` - Start production server
+- `yarn test:unit` - Run unit tests
+- `yarn test:integration` - Run integration tests
+- `yarn test` - Run all tests
+- `yarn migrate up` - Run database migrations
 
 [Back to Home](Home)
