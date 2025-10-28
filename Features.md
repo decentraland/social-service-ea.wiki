@@ -12,5 +12,6 @@
 - Community roles and permissions
 - Community place management
 - Community ban system
+- Community post management
 
 [Back to Home](Home)

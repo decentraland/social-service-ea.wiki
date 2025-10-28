@@ -123,10 +123,24 @@ erDiagram
     varchar added_by
     timestamp added_at
   }
+  COMMUNITY_POSTS {
+    uuid id PK
+    uuid community_id FK
+    varchar author_address
+    text content
+    timestamp created_at
+  }
+  COMMUNITY_POST_LIKES {
+    uuid post_id PK,FK
+    varchar user_address PK
+    timestamp liked_at
+  }
 
   COMMUNITIES ||--o{ COMMUNITY_MEMBERS : "has"
   COMMUNITIES ||--o{ COMMUNITY_BANS : "has"
   COMMUNITIES ||--o{ COMMUNITY_PLACES : "has"
+  COMMUNITIES ||--o{ COMMUNITY_POSTS : "has"
+  COMMUNITY_POSTS ||--o{ COMMUNITY_POST_LIKES : "has"
 ```
 
 ### Referrals
