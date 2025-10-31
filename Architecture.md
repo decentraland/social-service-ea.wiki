@@ -95,6 +95,7 @@ erDiagram
     text description
     varchar owner_address
     boolean private
+    boolean unlisted
     boolean active
     timestamp created_at
     timestamp updated_at
