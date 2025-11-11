@@ -97,6 +97,9 @@ erDiagram
     boolean private
     boolean unlisted
     boolean active
+    float4 ranking_score
+    boolean editors_choice
+    timestamp last_score_calculated_at
     timestamp created_at
     timestamp updated_at
   }
@@ -136,12 +139,22 @@ erDiagram
     varchar user_address PK
     timestamp liked_at
   }
+  COMMUNITY_RANKING_METRICS {
+    uuid community_id PK,FK
+    integer events_count
+    integer photos_count
+    integer streams_count
+    integer events_total_attendees
+    integer streams_total_participants
+    timestamp updated_at
+  }
 
   COMMUNITIES ||--o{ COMMUNITY_MEMBERS : "has"
   COMMUNITIES ||--o{ COMMUNITY_BANS : "has"
   COMMUNITIES ||--o{ COMMUNITY_PLACES : "has"
   COMMUNITIES ||--o{ COMMUNITY_POSTS : "has"
   COMMUNITY_POSTS ||--o{ COMMUNITY_POST_LIKES : "has"
+  COMMUNITIES ||--o| COMMUNITY_RANKING_METRICS : "has"
 ```
 
 ### Referrals
@@ -360,6 +373,56 @@ sequenceDiagram
         RPC Server-->>Client: Stream Member Connectivity Status to Community Members
     end
 ```
+
+### Community Ranking System Flow
+
+```mermaid
+sequenceDiagram
+    participant Job as Daily Ranking Job
+    participant Ranking as Ranking Component
+    participant DB as Database
+    participant Communities as Communities API
+
+    Note over Job,DB: Daily Ranking Calculation (Every 24 hours)
+    loop Every 24 hours
+        Job->>Ranking: Calculate ranking scores for all communities
+        Ranking->>DB: Get all communities with ranking metrics
+        DB-->>Ranking: Communities with metrics from community_ranking_metrics
+        for each community
+            Ranking->>Ranking: Calculate score using formula
+            Ranking->>DB: Update community ranking_score
+        end
+    end
+
+    Note over Communities,DB: Ranking-based Sorting
+    Communities->>DB: Get communities (sortBy: ranking)
+    DB-->>Communities: Communities sorted by ranking_score
+    Communities-->>Client: Ranked communities list
+```
+
+The ranking system calculates normalized scores (0-1) using weighted metrics with logarithmic scaling and a new community boost:
+
+**Metrics and Weights:**
+
+- **Has Thumbnail**: 0.15
+- **Has Description**: 0.1
+- **New Members Count**: 0.2
+- **Events Count**: 0.15
+- **Events Total Attendees**: 0.1
+- **Posts Count**: 0.1
+- **Places Count**: 0.08
+- **Streams Count**: 0.07
+- **Streams Total Participants**: 0.04
+- **Photos Count**: 0.01
+
+**Formula:**
+
+1. Normalize each metric to 0-1 range (logarithmic scaling for most metrics)
+2. Calculate weighted sum: `score = Σ(normalized_metric × weight)`
+3. Apply new community boost (1.05-1.15x multiplier for communities < 30 days old, decaying after 7 days)
+4. Clamp final score to 0-1 range
+
+Scores are calculated daily via a scheduled job that queries metrics from the `community_ranking_metrics` table and calculates counts from related tables, ensuring data accuracy.
 
 ### Private voice chats flow
 
